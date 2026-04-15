@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<!--
+  index.html — FEFO Food Waste Manager
+  ════════════════════════════════════════════════════════════════
+  Place this file in: src/main/resources/static/index.html
+
+  Two-column layout:
+    Left  → "Log Usage" form  (POST /api/consume)
+    Right → "48-Hour Alerts" panel  (GET /api/alerts/1)
+
+  Uses Bootstrap 5 CDN for base styling + custom style.css for
+  red alert accents and other overrides.
+  All interactivity lives in app.js (no inline JavaScript here).
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FEFO Food Waste Manager</title>
+
+    <!-- Bootstrap 5 CSS — loaded from CDN, no build tools required -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous">
+
+    <!-- Our custom styles (alert colours, card shadows, etc.) -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <!-- ── Top Navigation Bar ─────────────────────────────────── -->
+    <nav class="navbar navbar-dark bg-dark px-4 mb-4">
+        <span class="navbar-brand fw-bold">
+            🍽️ FEFO Food Waste Manager
+        </span>
+        <div class="d-flex align-items-center gap-3">
+            <!-- Receive Shipment action button -->
+            <button id="openShipmentBtn" class="btn btn-receive-shipment" type="button">
+                ➕ Receive Shipment
+            </button>
+            <!-- Hardcoded outlet badge for this demo -->
+            <span class="badge bg-secondary fs-6">Outlet #1 — Main Street Kitchen</span>
+        </div>
+    </nav>
+
+    <!-- ── Main Content: Two-Column Grid ─────────────────────── -->
+    <div class="container-fluid px-4">
+        <div class="row g-4">
+
+            <!-- ════════════════════════════════════════════════
+                 LEFT COLUMN — Log Usage Form
+                 Sends POST /api/consume with FEFO logic on the backend.
+                 ════════════════════════════════════════════════ -->
+            <div class="col-lg-5">
+                <div class="card shadow-sm">
+                    <div class="card-header bg-dark text-white">
+                        <h5 class="mb-0">📋 Log Usage</h5>
+                    </div>
+                    <div class="card-body">
+
+                        <!--
+                          id="consumeForm" — app.js attaches a 'submit' listener here.
+                          We use id="..." to select elements; no framework needed.
+                        -->
+                        <form id="consumeForm" novalidate>
+
+                            <!-- Item Dropdown -->
+                            <div class="mb-3">
+                                <label for="itemSelect" class="form-label fw-semibold">
+                                    Ingredient
+                                </label>
+                                <!--
+                                  Options are populated dynamically by app.js on page load
+                                  via GET /api/items/1. The placeholder option stays until
+                                  the fetch completes.
+                                -->
+                                <select id="itemSelect" class="form-select" required>
+                                    <option value="">Loading items…</option>
+                                </select>
+                            </div>
+
+                            <!-- Quantity Input -->
+                            <div class="mb-3">
+                                <label for="quantityInput" class="form-label fw-semibold">
+                                    Quantity Used
+                                </label>
+                                <input
+                                    type="number"
+                                    id="quantityInput"
+                                    class="form-control"
+                                    min="0.01"
+                                    step="0.01"
+                                    placeholder="e.g. 2.5"
+                                    required>
+                                <!--
+                                  The unit label (kg / litre / piece) updates
+                                  dynamically when the user changes the dropdown.
+                                -->
+                                <small class="text-muted">
+                                    Unit: <span id="unitLabel">—</span>
+                                </small>
+                            </div>
+
+                            <!-- Log Type Dropdown -->
+                            <div class="mb-4">
+                                <label for="logTypeSelect" class="form-label fw-semibold">
+                                    Log Type
+                                </label>
+                                <select id="logTypeSelect" class="form-select" required>
+                                    <!--
+                                      These match the MySQL ENUM values exactly.
+                                      Any mismatch would cause a 400 error from the API.
+                                    -->
+                                    <option value="billed">Billed (sold to customer)</option>
+                                    <option value="wastage">Wastage (spoiled / discarded)</option>
+                                </select>
+                            </div>
+
+                            <!-- Submit Button -->
+                            <button
+                                type="submit"
+                                id="submitBtn"
+                                class="btn btn-dark w-100 fw-semibold">
+                                ⚡ Submit (FEFO)
+                            </button>
+
+                        </form>
+
+                        <!--
+                          #statusMessage — app.js writes success/error feedback here
+                          after the API call completes.
+                          Starts hidden via the 'd-none' Bootstrap utility class.
+                        -->
+                        <div id="statusMessage" class="mt-3 d-none"></div>
+
+                    </div><!-- /card-body -->
+                </div><!-- /card -->
+
+                <!-- Recent Consumption Log (last 5 entries) -->
+                <div class="card shadow-sm mt-4">
+                    <div class="card-header bg-secondary text-white">
+                        <h6 class="mb-0">🕒 Recent Activity</h6>
+                    </div>
+                    <div class="card-body p-0">
+                        <ul id="recentLog" class="list-group list-group-flush">
+                            <li class="list-group-item text-muted fst-italic">
+                                No activity yet.
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+            </div><!-- /left column -->
+
+            <!-- ════════════════════════════════════════════════
+                 RIGHT COLUMN — 48-Hour Alerts Panel
+                 Populated by GET /api/alerts/1 on page load and
+                 refreshed after every successful POST /api/consume.
+                 ════════════════════════════════════════════════ -->
+            <div class="col-lg-7">
+                <div class="card shadow-sm border-danger">
+                    <div class="card-header alert-header d-flex justify-content-between align-items-center">
+                        <h5 class="mb-0 text-white">⚠️ 48-Hour Expiry Alerts</h5>
+                        <!-- Spinning icon shown while fetch is in-flight -->
+                        <span id="alertSpinner" class="spinner-border spinner-border-sm text-white" role="status"></span>
+                    </div>
+
+                    <div class="card-body" id="alertsContainer">
+                        <!-- Alert cards are injected here by app.js -->
+                        <p class="text-muted fst-italic">Loading alerts…</p>
+                    </div>
+
+                </div><!-- /card -->
+
+            </div><!-- /right column -->
+
+        </div><!-- /row -->
+
+        <!-- ════════════════════════════════════════════════════
+             FULL-WIDTH — Ingredient Inventory Stats
+             Populated by GET /api/inventory/stats/1 on page load
+             and refreshed after every successful POST /api/consume.
+             ════════════════════════════════════════════════════ -->
+        <section id="inventoryStatsSection" class="mt-4">
+            <div class="inventory-stats-header d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">📊 Ingredient Inventory Stats</h5>
+                <span id="statsSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </div>
+            <div id="inventoryStatsGrid" class="inventory-stats-grid">
+                <!-- Stat cards injected dynamically by app.js -->
+                <p class="text-muted fst-italic">Loading inventory stats…</p>
+            </div>
+        </section>
+
+        <!-- ════════════════════════════════════════════════════════
+             FULL-WIDTH — Wastage Analytics Ledger
+             Populated by GET /api/inventory/wastage?period=monthly on
+             page load and refreshed when the period dropdown changes
+             or a new wastage log is submitted via POST /api/consume.
+             ════════════════════════════════════════════════════════ -->
+        <section id="wastageLedgerSection" class="mt-4">
+            <div class="wastage-header d-flex justify-content-between align-items-center mb-3">
+                <h5 class="mb-0">📉 Wastage Analytics Ledger</h5>
+                <span id="wastageSpinner" class="spinner-border spinner-border-sm d-none" role="status"></span>
+            </div>
+
+            <!-- Control Group: period dropdown + total loss summary -->
+            <div class="wastage-controls">
+                <label for="wastagePeriodSelect">View Losses By:</label>
+                <select id="wastagePeriodSelect">
+                    <option value="monthly">This Month</option>
+                    <option value="quarterly">This Quarter</option>
+                </select>
+                <div class="wastage-total-loss">
+                    <div class="loss-label">Total Financial Loss</div>
+                    <div id="totalLossDisplay" class="loss-value">₹0.00</div>
+                </div>
+            </div>
+
+            <!-- Scrollable table container -->
+            <div class="wastage-table-container">
+                <div class="wastage-table-scroll">
+                    <table class="wastage-table">
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Item</th>
+                                <th class="col-qty">Quantity</th>
+                                <th class="col-loss">Est. Loss</th>
+                            </tr>
+                        </thead>
+                        <tbody id="wastageTableBody">
+                            <tr>
+                                <td colspan="4" class="text-muted fst-italic" style="text-align:center; padding:20px;">
+                                    Loading wastage data…
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+    </div><!-- /container-fluid -->
+
+    <!-- Bootstrap JS bundle (includes Popper) -->
+    <script
+      src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+      integrity="sha384-YvpcrYf0tY3lHB60NNkmXc4s9bIOgUxi8T/jzmB7RWJhN0kjfHWyNJFhHmHnHT5"
+      crossorigin="anonymous">
+    </script>
+
+    <!-- ── Receive Shipment Modal ──────────────────────────────── -->
+    <!--
+      Hidden by default. Toggled by app.js when the header button is clicked.
+      The backdrop covers the entire viewport with a semi-transparent overlay.
+    -->
+    <div id="shipmentModal" class="shipment-modal-backdrop d-none">
+        <div class="shipment-modal">
+            <div class="shipment-modal-header">
+                <h5 class="mb-0">📦 Receive Shipment</h5>
+                <button id="closeShipmentBtn" class="shipment-modal-close" type="button">&times;</button>
+            </div>
+            <form id="shipmentForm" novalidate>
+                <div class="shipment-modal-body">
+
+                    <!-- Item / Ingredient Name -->
+                    <div class="mb-3">
+                        <label for="shipmentItemName" class="form-label fw-semibold">Item / Ingredient Name</label>
+                        <select id="shipmentItemName" class="form-select" required>
+                            <option value="">— Select or type a new ingredient —</option>
+                        </select>
+                        <input type="text" id="shipmentNewItemName" class="form-control mt-2 d-none" placeholder="Enter new ingredient name">
+                    </div>
+
+                    <!-- Quantity Received -->
+                    <div class="mb-3">
+                        <label for="shipmentQuantity" class="form-label fw-semibold">Quantity Received</label>
+                        <input
+                            type="number"
+                            id="shipmentQuantity"
+                            class="form-control"
+                            min="0.01"
+                            step="0.01"
+                            placeholder="e.g. 50"
+                            required>
+                    </div>
+
+                    <!-- Unit of Measurement -->
+                    <div class="mb-3">
+                        <label for="shipmentUnit" class="form-label fw-semibold">Unit of Measurement</label>
+                        <input
+                            type="text"
+                            id="shipmentUnit"
+                            class="form-control"
+                            placeholder="e.g. kg, litre, piece"
+                            required>
+                    </div>
+
+                    <!-- Total Price -->
+                    <div class="mb-3">
+                        <label for="shipmentPrice" class="form-label fw-semibold">Total Price</label>
+                        <input
+                            type="number"
+                            id="shipmentPrice"
+                            class="form-control"
+                            min="0"
+                            step="0.01"
+                            placeholder="e.g. 1500.00">
+                    </div>
+
+                    <!-- Expiry Date -->
+                    <div class="mb-3">
+                        <label for="shipmentExpiry" class="form-label fw-semibold">Expiry Date</label>
+                        <input
+                            type="date"
+                            id="shipmentExpiry"
+                            class="form-control"
+                            required>
+                    </div>
+
+                </div>
+                <div class="shipment-modal-footer">
+                    <button type="button" id="cancelShipmentBtn" class="btn btn-outline-secondary">Cancel</button>
+                    <button type="submit" id="saveShipmentBtn" class="btn btn-dark fw-semibold">📦 Save Shipment</button>
+                </div>
+            </form>
+
+            <!-- Feedback message inside the modal -->
+            <div id="shipmentStatus" class="shipment-status d-none"></div>
+        </div>
+    </div>
+
+    <!-- Our Vanilla JS logic — loaded AFTER the DOM is ready -->
+    <script src="app.js"></script>
+
+</body>
+</html>

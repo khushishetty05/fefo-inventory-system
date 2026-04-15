@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!--
+  signup.html — FEFO Food Waste Manager
+  ════════════════════════════════════════════════════════════════
+  Standalone registration page.
+
+  Uses fetch() to POST to /api/auth/register so we can show
+  inline success/error messages without a full page reload.
+  On success → redirects to /login after a short delay.
+
+  Reuses login.css for consistent styling.
+-->
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — FEFO Food Waste Manager</title>
+    <meta name="description" content="Create an account on the FEFO Food Waste Manager to start tracking inventory and monitoring food waste.">
+
+    <!-- Bootstrap 5 CSS — loaded from CDN -->
+    <link
+      rel="stylesheet"
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous">
+
+    <!-- Reuse the same auth styles as the login page -->
+    <link rel="stylesheet" href="login.css">
+</head>
+<body>
+
+    <!-- ── Centered Signup Card ─────────────────────────────── -->
+    <div class="login-wrapper" id="signupWrapper">
+        <div class="login-card" id="signupCard">
+
+            <!-- Card Header -->
+            <div class="login-card-header">
+                <h1 class="login-title">🍽️ FEFO</h1>
+                <p class="login-subtitle">Create Your Account</p>
+            </div>
+
+            <!-- Card Body -->
+            <div class="login-card-body">
+
+                <!-- Status message area (shown dynamically by JS) -->
+                <div id="signupStatus" class="login-alert d-none"></div>
+
+                <form id="signupForm" novalidate>
+
+                    <!-- Username -->
+                    <div class="login-field">
+                        <label for="signupUsername" class="login-label">Username</label>
+                        <input
+                            type="text"
+                            id="signupUsername"
+                            name="username"
+                            class="login-input"
+                            placeholder="Choose a username"
+                            autocomplete="username"
+                            required
+                            autofocus>
+                    </div>
+
+                    <!-- Password -->
+                    <div class="login-field">
+                        <label for="signupPassword" class="login-label">Password</label>
+                        <input
+                            type="password"
+                            id="signupPassword"
+                            name="password"
+                            class="login-input"
+                            placeholder="Choose a password"
+                            autocomplete="new-password"
+                            required>
+                    </div>
+
+                    <!-- Confirm Password -->
+                    <div class="login-field">
+                        <label for="signupConfirm" class="login-label">Confirm Password</label>
+                        <input
+                            type="password"
+                            id="signupConfirm"
+                            name="confirmPassword"
+                            class="login-input"
+                            placeholder="Re-enter your password"
+                            autocomplete="new-password"
+                            required>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="signupBtn" class="login-btn">
+                        Create Account
+                    </button>
+
+                </form>
+
+                <!-- Link back to login -->
+                <div class="auth-link">
+                    Already have an account? <a href="/login">Sign In</a>
+                </div>
+
+            </div>
+
+            <!-- Card Footer -->
+            <div class="login-card-footer">
+                <small>Secure server-side authentication</small>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ── Inline Script: Handle signup form submission ────── -->
+    <script>
+        const signupForm   = document.getElementById('signupForm');
+        const signupBtn    = document.getElementById('signupBtn');
+        const signupStatus = document.getElementById('signupStatus');
+
+        signupForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+
+            const username        = document.getElementById('signupUsername').value.trim();
+            const password        = document.getElementById('signupPassword').value;
+            const confirmPassword = document.getElementById('signupConfirm').value;
+
+            // ── Client-side validation ──────────────────────────
+            if (!username) {
+                showSignupStatus('Please enter a username.', 'danger');
+                return;
+            }
+            if (username.length < 3) {
+                showSignupStatus('Username must be at least 3 characters.', 'danger');
+                return;
+            }
+            if (!password) {
+                showSignupStatus('Please enter a password.', 'danger');
+                return;
+            }
+            if (password.length < 6) {
+                showSignupStatus('Password must be at least 6 characters.', 'danger');
+                return;
+            }
+            if (password !== confirmPassword) {
+                showSignupStatus('Passwords do not match.', 'danger');
+                return;
+            }
+
+            // ── Submit to backend ───────────────────────────────
+            signupBtn.disabled    = true;
+            signupBtn.textContent = '⏳ Creating…';
+
+            try {
+                const response = await fetch('/api/auth/register', {
+                    method:  'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body:    JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    showSignupStatus('✅ ' + data.message, 'success');
+                    // Redirect to login after a short delay
+                    setTimeout(() => {
+                        window.location.href = '/login';
+                    }, 1500);
+                } else {
+                    showSignupStatus('❌ ' + data.error, 'danger');
+                }
+
+            } catch (error) {
+                showSignupStatus('❌ Network error. Is the server running?', 'danger');
+                console.error('Registration error:', error);
+
+            } finally {
+                signupBtn.disabled    = false;
+                signupBtn.textContent = 'Create Account';
+            }
+        });
+
+        function showSignupStatus(message, type) {
+            signupStatus.className   = 'login-alert login-alert-' + type;
+            signupStatus.textContent = message;
+            signupStatus.classList.remove('d-none');
+        }
+    </script>
+
+</body>
+</html>

@@ -1,0 +1,212 @@
+/*
+ * login.css — FEFO Food Waste Manager — Login Page
+ * ════════════════════════════════════════════════════════════════
+ * Place in: src/main/resources/static/login.css
+ *
+ * Design rules (matching the dashboard):
+ *   • Light theme:           #f4f5f7 background
+ *   • Clean, thin borders:   #dee2e6
+ *   • Strict geometry:       border-radius 5–10px max
+ *   • Typography:            Segoe UI / system-ui
+ *   • Accent colour:         #212529 (dark, matching navbar)
+ */
+
+/* ── Full-Page Centering ─────────────────────────────────────── */
+html, body {
+    height: 100%;
+    margin: 0;
+}
+
+body {
+    background-color: #f4f5f7;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+.login-wrapper {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+}
+
+/* ── Login Card ──────────────────────────────────────────────── */
+.login-card {
+    background: #ffffff;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;                       /* strict ≤10px geometry */
+    width: 100%;
+    max-width: 400px;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.08);
+    overflow: hidden;
+    animation: cardSlideIn 0.35s ease;
+}
+
+@keyframes cardSlideIn {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0);     }
+}
+
+/* ── Card Header ─────────────────────────────────────────────── */
+.login-card-header {
+    background: #212529;                      /* matches dashboard navbar */
+    padding: 28px 24px 22px;
+    text-align: center;
+    border-bottom: 3px solid #dc3545;         /* red accent like navbar */
+}
+
+.login-title {
+    color: #ffffff;
+    font-size: 1.6rem;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: 0.04em;
+}
+
+.login-subtitle {
+    color: rgba(255, 255, 255, 0.65);
+    font-size: 0.88rem;
+    margin: 0;
+    letter-spacing: 0.02em;
+}
+
+/* ── Card Body ───────────────────────────────────────────────── */
+.login-card-body {
+    padding: 28px 24px 20px;
+}
+
+/* ── Form Fields ─────────────────────────────────────────────── */
+.login-field {
+    margin-bottom: 18px;
+}
+
+.login-label {
+    display: block;
+    font-size: 0.88rem;
+    font-weight: 600;
+    color: #212529;
+    margin-bottom: 6px;
+    letter-spacing: 0.01em;
+}
+
+.login-input {
+    width: 100%;
+    padding: 10px 14px;
+    font-size: 0.92rem;
+    color: #212529;
+    background: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 6px;                       /* strict ≤10px geometry */
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    outline: none;
+    box-sizing: border-box;
+}
+
+.login-input:focus {
+    border-color: #495057;
+    box-shadow: 0 0 0 3px rgba(33, 37, 41, 0.1);
+    background: #ffffff;
+}
+
+.login-input::placeholder {
+    color: #adb5bd;
+}
+
+/* ── Submit Button ───────────────────────────────────────────── */
+.login-btn {
+    width: 100%;
+    padding: 11px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: #ffffff;
+    background: #212529;
+    border: none;
+    border-radius: 6px;                       /* strict ≤10px geometry */
+    cursor: pointer;
+    letter-spacing: 0.02em;
+    transition: background 0.2s ease, transform 0.15s ease;
+    margin-top: 6px;
+}
+
+.login-btn:hover {
+    background: #343a40;
+    transform: translateY(-1px);
+}
+
+.login-btn:active {
+    transform: translateY(0);
+    background: #1a1d20;
+}
+
+/* ── Alert Messages ──────────────────────────────────────────── */
+.login-alert {
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 0.88rem;
+    margin-bottom: 18px;
+    border: 1px solid transparent;
+}
+
+.login-alert-danger {
+    background: #fff5f5;
+    color: #c0392b;
+    border-color: rgba(220, 53, 69, 0.25);
+}
+
+.login-alert-success {
+    background: #f0fdf4;
+    color: #15803d;
+    border-color: rgba(34, 197, 94, 0.25);
+}
+
+/* ── Card Footer ─────────────────────────────────────────────── */
+.login-card-footer {
+    padding: 14px 24px;
+    text-align: center;
+    background: #f8f9fa;
+    border-top: 1px solid #dee2e6;
+    color: #6c757d;
+    font-size: 0.78rem;
+    letter-spacing: 0.04em;
+}
+
+/* ── Auth Page Link (Sign Up / Sign In toggle) ───────────────── */
+.auth-link {
+    text-align: center;
+    margin-top: 18px;
+    font-size: 0.88rem;
+    color: #6c757d;
+}
+
+.auth-link a {
+    color: #212529;
+    font-weight: 600;
+    text-decoration: none;
+    transition: color 0.2s ease;
+}
+
+.auth-link a:hover {
+    color: #dc3545;
+    text-decoration: underline;
+}
+
+/* ── Bootstrap utility override ──────────────────────────────── */
+.d-none {
+    display: none !important;
+}
+
+/* ── Responsive ──────────────────────────────────────────────── */
+@media (max-width: 480px) {
+    .login-card {
+        max-width: 100%;
+        border-radius: 6px;
+    }
+
+    .login-card-header {
+        padding: 22px 20px 18px;
+    }
+
+    .login-card-body {
+        padding: 22px 20px 16px;
+    }
+}
